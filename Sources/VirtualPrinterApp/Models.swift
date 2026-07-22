@@ -1,0 +1,227 @@
+import AppKit
+import Foundation
+
+struct PrintJob: Identifiable, Codable, Equatable {
+    let id: UUID
+    let title: String
+    let fileURL: URL
+    let createdAt: Date
+    let byteCount: Int
+
+    var sizeText: String {
+        ByteCountFormatter.string(fromByteCount: Int64(byteCount), countStyle: .file)
+    }
+}
+
+enum PrinterState: Equatable {
+    case checking
+    case installed
+    case needsRepair
+    case notInstalled
+    case error(String)
+
+    var title: String {
+        switch self {
+        case .checking: return "Checking printer…"
+        case .installed: return "Printer installed"
+        case .needsRepair: return "Printer needs repair"
+        case .notInstalled: return "Printer not installed"
+        case .error: return "Printer status unavailable"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .checking: return "hourglass"
+        case .installed: return "checkmark.circle.fill"
+        case .needsRepair: return "wrench.and.screwdriver.fill"
+        case .notInstalled: return "printer.fill"
+        case .error: return "exclamationmark.triangle.fill"
+        }
+    }
+}
+
+@MainActor
+final class AppModel: NSObject, ObservableObject {
+    @Published var printerState: PrinterState = .checking
+    @Published var jobs: [PrintJob] = []
+    @Published var isWorking = false
+    @Published var message: String?
+    @Published var outputFolder: URL
+    @Published var automaticallyOpen: Bool {
+        didSet { UserDefaults.standard.set(automaticallyOpen, forKey: Keys.automaticallyOpen) }
+    }
+
+    private let receiver = JobReceiver()
+    private let installer = PrinterInstaller()
+    private var inboxTimer: Timer?
+
+    private enum Keys {
+        static let outputFolder = "outputFolder"
+        static let automaticallyOpen = "automaticallyOpen"
+    }
+
+    override init() {
+        let defaults = UserDefaults.standard
+        if let savedPath = defaults.string(forKey: Keys.outputFolder) {
+            outputFolder = URL(fileURLWithPath: savedPath, isDirectory: true)
+        } else {
+            outputFolder = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Documents/Virtual Printer", isDirectory: true)
+        }
+        automaticallyOpen = defaults.object(forKey: Keys.automaticallyOpen) as? Bool ?? true
+        super.init()
+
+        receiver.onJob = { [weak self] title, data in
+            Task { @MainActor in self?.accept(title: title, data: data) }
+        }
+        receiver.onError = { [weak self] text in
+            Task { @MainActor in self?.message = text }
+        }
+        receiver.start()
+
+        refreshPrinterState()
+        importQueuedJobs()
+        inboxTimer = Timer.scheduledTimer(
+            timeInterval: 3,
+            target: self,
+            selector: #selector(checkInbox),
+            userInfo: nil,
+            repeats: true
+        )
+    }
+
+    func refreshPrinterState() {
+        printerState = .checking
+        Task {
+            switch await installer.status() {
+            case .installed: printerState = .installed
+            case .needsRepair: printerState = .needsRepair
+            case .notInstalled: printerState = .notInstalled
+            }
+        }
+    }
+
+    func installPrinter() {
+        isWorking = true
+        message = nil
+        Task {
+            do {
+                try await installer.install()
+                printerState = .installed
+                message = "Virtual Printer is ready in the macOS print panel."
+            } catch {
+                printerState = .error(error.localizedDescription)
+                message = error.localizedDescription
+            }
+            isWorking = false
+        }
+    }
+
+    func uninstallPrinter() {
+        isWorking = true
+        message = nil
+        Task {
+            do {
+                try await installer.uninstall()
+                printerState = .notInstalled
+                message = "The virtual printer was removed. Saved PDFs were kept."
+            } catch {
+                printerState = .error(error.localizedDescription)
+                message = error.localizedDescription
+            }
+            isWorking = false
+        }
+    }
+
+    func chooseOutputFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = outputFolder
+        panel.prompt = "Choose"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        outputFolder = url
+        UserDefaults.standard.set(url.path, forKey: Keys.outputFolder)
+    }
+
+    func reveal(_ job: PrintJob) {
+        NSWorkspace.shared.activateFileViewerSelecting([job.fileURL])
+    }
+
+    func revealOutputFolder() {
+        try? FileManager.default.createDirectory(at: outputFolder, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(outputFolder)
+    }
+
+    private func accept(title: String, data: Data) {
+        guard !data.isEmpty else {
+            message = "An empty print job was ignored."
+            return
+        }
+
+        do {
+            try FileManager.default.createDirectory(at: outputFolder, withIntermediateDirectories: true)
+            let isPDF = data.starts(with: Data("%PDF-".utf8))
+            let ext = isPDF ? "pdf" : "prn"
+            let destination = uniqueDestination(title: title, extension: ext)
+            try data.write(to: destination, options: .atomic)
+
+            let job = PrintJob(
+                id: UUID(),
+                title: destination.deletingPathExtension().lastPathComponent,
+                fileURL: destination,
+                createdAt: Date(),
+                byteCount: data.count
+            )
+            jobs.insert(job, at: 0)
+            if jobs.count > 30 { jobs.removeLast(jobs.count - 30) }
+            message = isPDF ? "Saved \(destination.lastPathComponent)" :
+                "The printer supplied non-PDF data; it was preserved as \(destination.lastPathComponent)."
+
+            if automaticallyOpen && isPDF { NSWorkspace.shared.open(destination) }
+        } catch {
+            message = "Could not save the print job: \(error.localizedDescription)"
+        }
+    }
+
+    private func importQueuedJobs() {
+        let inbox = URL(fileURLWithPath: "/Users/Shared/Virtual/Inbox", isDirectory: true)
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: inbox,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        ) else { return }
+
+        for file in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            guard let data = try? Data(contentsOf: file) else { continue }
+            let rawName = file.deletingPathExtension().lastPathComponent
+            let title = rawName.split(separator: "-", maxSplits: 2).last.map(String.init) ?? "Print Job"
+            accept(title: title, data: data)
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
+    @objc private func checkInbox() {
+        importQueuedJobs()
+    }
+
+    private func uniqueDestination(title: String, extension ext: String) -> URL {
+        var base = title
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if base.lowercased().hasSuffix(".pdf") { base = String(base.dropLast(4)) }
+        if base.isEmpty { base = "Print Job" }
+
+        var candidate = outputFolder.appendingPathComponent(base).appendingPathExtension(ext)
+        var number = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = outputFolder.appendingPathComponent("\(base) \(number)").appendingPathExtension(ext)
+            number += 1
+        }
+        return candidate
+    }
+}

@@ -1,0 +1,10 @@
+.DS_Store
+.swiftpm/
+.build/
+DerivedData/
+xcuserdata/
+work/
+outputs/
+*.zip
+*.log
+

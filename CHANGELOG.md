@@ -1,0 +1,31 @@
+# Changelog
+
+This project follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Planned
+
+- Replace the deprecated PPD/backend architecture with a modern print service
+  when a suitable macOS API is available.
+- Add automated end-to-end CUPS installation tests.
+- Harden local job authentication and fallback storage.
+
+## [0.1.0] - 2026-07-22
+
+### Added
+
+- Native SwiftUI application for receiving and organizing print jobs.
+- CUPS backend and PPD for the **Virtual Printer** queue.
+- Local loopback job delivery with an offline fallback inbox.
+- Install, repair, and uninstall controls with administrator authorization.
+- Configurable output folder and optional automatic PDF opening.
+- Liquid Glass-inspired application icon.
+- Build script, backend protocol tests, and GitHub project templates.
+
+### Security
+
+- Limited the receiver to loopback connections.
+- Limited individual received jobs to 512 MB.
+- Prevented automatic opening of non-PDF payloads.
+

@@ -1,0 +1,26 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app
+        run: ./Scripts/build.sh
+      - name: Test backend protocol
+        run: ./Tests/test_backend.sh
+      - name: Upload unsigned app
+        uses: actions/upload-artifact@v4
+        with:
+          name: virtual-printer-${{ runner.arch }}
+          path: outputs/Virtual Printer.app
+
