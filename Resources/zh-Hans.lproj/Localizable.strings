@@ -17,6 +17,7 @@
 "Choose…" = "选择…";
 "Open each PDF after printing" = "打印后打开每个 PDF";
 "Print jobs are processed locally and are never uploaded." = "打印任务仅在本机处理，绝不会上传。";
+"Personal and noncommercial use only. Commercial use is not permitted." = "仅限个人及非商业用途，禁止商业使用。";
 "Virtual Printer is ready in the macOS print panel." = "Virtual Printer 已可在 macOS 打印面板中使用。";
 "The virtual printer was removed. Saved PDFs were kept." = "虚拟打印机已卸载，已保存的 PDF 不受影响。";
 "Choose" = "选择";

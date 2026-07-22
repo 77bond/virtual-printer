@@ -139,6 +139,9 @@ struct SettingsView: View {
             Text("Print jobs are processed locally and are never uploaded.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Text("Personal and noncommercial use only. Commercial use is not permitted.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
         .padding(24)
     }

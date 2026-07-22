@@ -1,15 +1,14 @@
-# Virtual Printer 0.1.1
+# Virtual Printer 0.1.2
 
-Interface and icon update.
+Noncommercial licensing update.
 
 ## Highlights
 
-- Added a Simplified Chinese interface that follows the macOS preferred
-  language.
-- Added complete Simplified Chinese usage documentation.
-- Corrected the application icon size, transparent padding, and rounded macOS
-  silhouette without changing the original printer artwork.
-- Retained local-only PDF processing, queue repair, and configurable output.
+- Licensed under PolyForm Noncommercial License 1.0.0.
+- Personal, educational, research, and other noncommercial uses are permitted.
+- Commercial use is not permitted.
+- Includes the Simplified Chinese interface and corrected macOS application
+  icon introduced in 0.1.1.
 
 ## Important limitations
 

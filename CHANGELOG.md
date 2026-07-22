@@ -11,6 +11,13 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Add automated end-to-end CUPS installation tests.
 - Harden local job authentication and fallback storage.
 
+## [0.1.2] - 2026-07-22
+
+### Changed
+
+- Replaced the MIT License with PolyForm Noncommercial License 1.0.0.
+- Clearly marked the application and documentation as noncommercial only.
+
 ## [0.1.1] - 2026-07-22
 
 ### Added

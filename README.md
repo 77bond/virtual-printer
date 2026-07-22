@@ -6,7 +6,7 @@
 
 [简体中文](README.zh-CN.md)
 
-Virtual Printer is an experimental, open-source virtual PDF printer for macOS.
+Virtual Printer is an experimental, source-available virtual PDF printer for macOS.
 It adds **Virtual Printer** to the system print panel and saves print jobs as
 local PDF files.
 
@@ -107,4 +107,6 @@ should follow [SECURITY.md](SECURITY.md), not a public issue.
 
 ## License
 
-Source code and project artwork are available under the [MIT License](LICENSE).
+Source code and project artwork are available under the
+[PolyForm Noncommercial License 1.0.0](LICENSE). Personal and noncommercial use
+is permitted. **Commercial use is not permitted.**

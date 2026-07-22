@@ -41,6 +41,5 @@ Do not report vulnerabilities in a public issue; follow `SECURITY.md`.
 - C: compile cleanly with `-Wall -Wextra -Werror`.
 - Shell: use POSIX `sh`, quote paths, and start scripts with `set -eu`.
 
-By contributing, you agree that your contribution is licensed under the MIT
-License.
-
+By contributing, you agree that your contribution is licensed under the
+PolyForm Noncommercial License 1.0.0.

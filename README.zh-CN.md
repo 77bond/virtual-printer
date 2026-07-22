@@ -6,7 +6,7 @@
 
 [English](README.md)
 
-Virtual Printer 是一款实验性的开源 macOS 虚拟 PDF 打印机。它会在系统打印面板中添加 **Virtual Printer**，并把打印任务保存为本地 PDF 文件。
+Virtual Printer 是一款实验性的源码公开 macOS 虚拟 PDF 打印机。它会在系统打印面板中添加 **Virtual Printer**，并把打印任务保存为本地 PDF 文件。
 
 项目保持轻量：原生 SwiftUI 应用、C 语言编写的 CUPS 后端，并且没有第三方运行时依赖。
 
@@ -91,4 +91,4 @@ macOS 打印面板
 
 ## 许可证
 
-源代码和项目图稿采用 [MIT License](LICENSE)。
+源代码和项目图稿采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。允许个人及非商业用途，**禁止商业使用**。
