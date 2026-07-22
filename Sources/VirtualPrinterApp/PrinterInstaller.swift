@@ -13,7 +13,7 @@ actor PrinterInstaller {
 
         var errorDescription: String? {
             switch self {
-            case .missingResource(let name): return "The app bundle is missing \(name). Rebuild the app."
+            case .missingResource(let name): return L10n.format("The app bundle is missing %@. Rebuild the app.", name)
             case .commandFailed(let text): return text
             }
         }
@@ -95,7 +95,7 @@ actor PrinterInstaller {
         """
         let result = run("/usr/bin/osascript", arguments: ["-e", source, temporary.path])
         guard result.status == 0 else {
-            let text = result.error.isEmpty ? "Administrator authorization was cancelled." : result.error
+            let text = result.error.isEmpty ? L10n.text("Administrator authorization was cancelled.") : result.error
             throw InstallerError.commandFailed(text.trimmingCharacters(in: .whitespacesAndNewlines))
         }
     }

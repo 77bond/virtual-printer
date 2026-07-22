@@ -22,11 +22,11 @@ enum PrinterState: Equatable {
 
     var title: String {
         switch self {
-        case .checking: return "Checking printer…"
-        case .installed: return "Printer installed"
-        case .needsRepair: return "Printer needs repair"
-        case .notInstalled: return "Printer not installed"
-        case .error: return "Printer status unavailable"
+        case .checking: return L10n.text("Checking printer…")
+        case .installed: return L10n.text("Printer installed")
+        case .needsRepair: return L10n.text("Printer needs repair")
+        case .notInstalled: return L10n.text("Printer not installed")
+        case .error: return L10n.text("Printer status unavailable")
         }
     }
 
@@ -109,7 +109,7 @@ final class AppModel: NSObject, ObservableObject {
             do {
                 try await installer.install()
                 printerState = .installed
-                message = "Virtual Printer is ready in the macOS print panel."
+                message = L10n.text("Virtual Printer is ready in the macOS print panel.")
             } catch {
                 printerState = .error(error.localizedDescription)
                 message = error.localizedDescription
@@ -125,7 +125,7 @@ final class AppModel: NSObject, ObservableObject {
             do {
                 try await installer.uninstall()
                 printerState = .notInstalled
-                message = "The virtual printer was removed. Saved PDFs were kept."
+                message = L10n.text("The virtual printer was removed. Saved PDFs were kept.")
             } catch {
                 printerState = .error(error.localizedDescription)
                 message = error.localizedDescription
@@ -141,7 +141,7 @@ final class AppModel: NSObject, ObservableObject {
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
         panel.directoryURL = outputFolder
-        panel.prompt = "Choose"
+        panel.prompt = L10n.text("Choose")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         outputFolder = url
         UserDefaults.standard.set(url.path, forKey: Keys.outputFolder)
@@ -158,7 +158,7 @@ final class AppModel: NSObject, ObservableObject {
 
     private func accept(title: String, data: Data) {
         guard !data.isEmpty else {
-            message = "An empty print job was ignored."
+            message = L10n.text("An empty print job was ignored.")
             return
         }
 
@@ -178,12 +178,12 @@ final class AppModel: NSObject, ObservableObject {
             )
             jobs.insert(job, at: 0)
             if jobs.count > 30 { jobs.removeLast(jobs.count - 30) }
-            message = isPDF ? "Saved \(destination.lastPathComponent)" :
-                "The printer supplied non-PDF data; it was preserved as \(destination.lastPathComponent)."
+            message = isPDF ? L10n.format("Saved %@", destination.lastPathComponent) :
+                L10n.format("The printer supplied non-PDF data; it was preserved as %@.", destination.lastPathComponent)
 
             if automaticallyOpen && isPDF { NSWorkspace.shared.open(destination) }
         } catch {
-            message = "Could not save the print job: \(error.localizedDescription)"
+            message = L10n.format("Could not save the print job: %@", error.localizedDescription)
         }
     }
 
@@ -198,7 +198,7 @@ final class AppModel: NSObject, ObservableObject {
         for file in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
             guard let data = try? Data(contentsOf: file) else { continue }
             let rawName = file.deletingPathExtension().lastPathComponent
-            let title = rawName.split(separator: "-", maxSplits: 2).last.map(String.init) ?? "Print Job"
+            let title = rawName.split(separator: "-", maxSplits: 2).last.map(String.init) ?? L10n.text("Print Job")
             accept(title: title, data: data)
             try? FileManager.default.removeItem(at: file)
         }
@@ -214,7 +214,7 @@ final class AppModel: NSObject, ObservableObject {
             .replacingOccurrences(of: ":", with: "-")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if base.lowercased().hasSuffix(".pdf") { base = String(base.dropLast(4)) }
-        if base.isEmpty { base = "Print Job" }
+        if base.isEmpty { base = L10n.text("Print Job") }
 
         var candidate = outputFolder.appendingPathComponent(base).appendingPathExtension(ext)
         var number = 2

@@ -11,6 +11,19 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Add automated end-to-end CUPS installation tests.
 - Harden local job authentication and fallback storage.
 
+## [0.1.1] - 2026-07-22
+
+### Added
+
+- Simplified Chinese application localization that follows the macOS language.
+- Simplified Chinese README.
+
+### Changed
+
+- Reduced the application icon footprint and applied a native macOS rounded
+  silhouette while preserving the original artwork.
+- Declared the ICNS filename explicitly for reliable Finder icon loading.
+
 ## [0.1.0] - 2026-07-22
 
 ### Added
@@ -28,4 +41,3 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Limited the receiver to loopback connections.
 - Limited individual received jobs to 512 MB.
 - Prevented automatic opening of non-PDF payloads.
-

@@ -1,19 +1,18 @@
-# Virtual Printer 0.1.0
+# Virtual Printer 0.1.1
 
-Initial experimental open-source release.
+Interface and icon update.
 
 ## Highlights
 
-- Print to a local PDF from the standard macOS print panel.
-- Native SwiftUI interface with configurable output folder.
-- Local-only processing with no accounts, telemetry, or cloud service.
-- Automatic detection and repair of an outdated or stopped printer queue.
-- Unsigned Apple Silicon development build and source-based host architecture
-  builds.
+- Added a Simplified Chinese interface that follows the macOS preferred
+  language.
+- Added complete Simplified Chinese usage documentation.
+- Corrected the application icon size, transparent padding, and rounded macOS
+  silhouette without changing the original printer artwork.
+- Retained local-only PDF processing, queue repair, and configurable output.
 
 ## Important limitations
 
 This release uses a classic CUPS backend and PPD. macOS warns that this driver
 model is deprecated and may stop working in a future CUPS release. The release
 is unsigned and requires explicit approval in macOS Privacy & Security.
-
