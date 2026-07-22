@@ -23,6 +23,8 @@ in C, and no third-party runtime dependencies.
 - Print to PDF from applications that use the macOS print panel.
 - Choose a local destination folder.
 - Optionally open completed PDFs automatically.
+- Optionally join all PDF pages vertically into one long PNG.
+- Optionally delete the original PDF after the PNG is saved successfully.
 - Keep jobs locally; no accounts, analytics, cloud service, or network upload.
 - Detect and repair a stopped or outdated printer queue.
 - Preserve a job in a shared local inbox when the app is temporarily closed.
@@ -45,7 +47,8 @@ cd virtual-printer
 ./Scripts/build.sh
 ```
 
-The unsigned app is written to `outputs/Virtual Printer.app`.
+The ad-hoc signed app is written to `outputs/Virtual Printer.app`. It is not
+Developer ID signed or notarized.
 
 To run the backend protocol tests:
 
@@ -65,6 +68,10 @@ To create a ZIP release:
 2. Click **Install Printer** and approve the macOS administrator prompt.
 3. In another app, choose **File > Print** (`Command-P`).
 4. Select **Virtual Printer**, then click **Print**.
+
+Open **Virtual Printer > Settings** (`Command-,`) to enable long PNG creation
+and optional PDF deletion. Both settings are off by default. The PDF is deleted
+only after the PNG has been written successfully.
 
 The default output folder is `~/Documents/Virtual Printer`. If macOS blocks the
 unsigned local build, use **System Settings > Privacy & Security > Open Anyway**.
@@ -93,9 +100,9 @@ For implementation details, see [Architecture](docs/ARCHITECTURE.md) and
   platform API.
 - The app must be running for immediate delivery. Otherwise, the backend tries
   to place the job in a shared local inbox for import on the next launch.
-- The current release is unsigned and not notarized.
-- Only PDF input is opened automatically. Unexpected non-PDF printer data is
-  preserved with a `.prn` extension.
+- The current release is ad-hoc signed, but not Developer ID signed or
+  notarized.
+- Unexpected non-PDF printer data is preserved with a `.prn` extension.
 - The local receiver protocol is designed for a single-user Mac, not a
   hostile multi-user environment.
 

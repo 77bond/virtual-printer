@@ -11,6 +11,31 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Add automated end-to-end CUPS installation tests.
 - Harden local job authentication and fallback storage.
 
+## [0.1.3] - 2026-07-22
+
+### Added
+
+- Optional conversion of a printed multi-page PDF into one vertically joined
+  PNG image.
+- Optional deletion of the source PDF after the PNG is saved successfully.
+- English and Simplified Chinese settings for both conversion options; both
+  options are disabled by default.
+
+### Changed
+
+- Closing the last application window now quits Virtual Printer completely.
+- Regenerated the white application icon with stronger contrast and clean
+  edges, then rebuilt every ICNS size.
+- Ad-hoc signs local builds so Finder and LaunchServices reliably recognize the
+  application bundle and icon. Developer ID signing and notarization are still
+  not included.
+
+### Safety
+
+- A source PDF is never deleted when PNG conversion or PNG writing fails.
+- Very long PDFs are scaled down to limit the output image to 30,000 pixels in
+  height and approximately 80 million pixels in total.
+
 ## [0.1.2] - 2026-07-22
 
 ### Changed

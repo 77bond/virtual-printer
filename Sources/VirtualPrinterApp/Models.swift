@@ -51,6 +51,12 @@ final class AppModel: NSObject, ObservableObject {
     @Published var automaticallyOpen: Bool {
         didSet { UserDefaults.standard.set(automaticallyOpen, forKey: Keys.automaticallyOpen) }
     }
+    @Published var automaticallyGenerateLongPNG: Bool {
+        didSet { UserDefaults.standard.set(automaticallyGenerateLongPNG, forKey: Keys.automaticallyGenerateLongPNG) }
+    }
+    @Published var deleteOriginalPDFAfterPNG: Bool {
+        didSet { UserDefaults.standard.set(deleteOriginalPDFAfterPNG, forKey: Keys.deleteOriginalPDFAfterPNG) }
+    }
 
     private let receiver = JobReceiver()
     private let installer = PrinterInstaller()
@@ -59,6 +65,8 @@ final class AppModel: NSObject, ObservableObject {
     private enum Keys {
         static let outputFolder = "outputFolder"
         static let automaticallyOpen = "automaticallyOpen"
+        static let automaticallyGenerateLongPNG = "automaticallyGenerateLongPNG"
+        static let deleteOriginalPDFAfterPNG = "deleteOriginalPDFAfterPNG"
     }
 
     override init() {
@@ -70,6 +78,8 @@ final class AppModel: NSObject, ObservableObject {
                 .appendingPathComponent("Documents/Virtual Printer", isDirectory: true)
         }
         automaticallyOpen = defaults.object(forKey: Keys.automaticallyOpen) as? Bool ?? true
+        automaticallyGenerateLongPNG = defaults.object(forKey: Keys.automaticallyGenerateLongPNG) as? Bool ?? false
+        deleteOriginalPDFAfterPNG = defaults.object(forKey: Keys.deleteOriginalPDFAfterPNG) as? Bool ?? false
         super.init()
 
         receiver.onJob = { [weak self] title, data in
@@ -169,22 +179,74 @@ final class AppModel: NSObject, ObservableObject {
             let destination = uniqueDestination(title: title, extension: ext)
             try data.write(to: destination, options: .atomic)
 
-            let job = PrintJob(
-                id: UUID(),
-                title: destination.deletingPathExtension().lastPathComponent,
-                fileURL: destination,
-                createdAt: Date(),
-                byteCount: data.count
-            )
-            jobs.insert(job, at: 0)
-            if jobs.count > 30 { jobs.removeLast(jobs.count - 30) }
-            message = isPDF ? L10n.format("Saved %@", destination.lastPathComponent) :
-                L10n.format("The printer supplied non-PDF data; it was preserved as %@.", destination.lastPathComponent)
-
-            if automaticallyOpen && isPDF { NSWorkspace.shared.open(destination) }
+            if isPDF && automaticallyGenerateLongPNG {
+                createLongPNG(from: destination, originalByteCount: data.count)
+            } else {
+                addJob(fileURL: destination, byteCount: data.count)
+                message = isPDF ? L10n.format("Saved %@", destination.lastPathComponent) :
+                    L10n.format("The printer supplied non-PDF data; it was preserved as %@.", destination.lastPathComponent)
+                if automaticallyOpen && isPDF { NSWorkspace.shared.open(destination) }
+            }
         } catch {
             message = L10n.format("Could not save the print job: %@", error.localizedDescription)
         }
+    }
+
+    private func createLongPNG(from pdfURL: URL, originalByteCount: Int) {
+        let pngURL = uniqueDestination(
+            title: pdfURL.deletingPathExtension().lastPathComponent,
+            extension: "png"
+        )
+        let shouldDeletePDF = deleteOriginalPDFAfterPNG
+        let shouldOpenResult = automaticallyOpen
+        message = L10n.text("Creating long PNG…")
+
+        Task {
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    try PDFLongImageConverter.convert(pdfURL: pdfURL, outputURL: pngURL)
+                }.value
+
+                var deletionError: Error?
+                if shouldDeletePDF {
+                    do {
+                        try FileManager.default.removeItem(at: pdfURL)
+                    } catch {
+                        deletionError = error
+                    }
+                }
+                let values = try? pngURL.resourceValues(forKeys: [.fileSizeKey])
+                addJob(fileURL: pngURL, byteCount: values?.fileSize ?? 0)
+                if let deletionError {
+                    message = L10n.format(
+                        "Saved %@, but could not delete the original PDF: %@",
+                        pngURL.lastPathComponent,
+                        deletionError.localizedDescription
+                    )
+                } else {
+                    message = shouldDeletePDF
+                        ? L10n.format("Saved %@ and deleted the original PDF.", pngURL.lastPathComponent)
+                        : L10n.format("Saved %@; the original PDF was kept.", pngURL.lastPathComponent)
+                }
+                if shouldOpenResult { NSWorkspace.shared.open(pngURL) }
+            } catch {
+                addJob(fileURL: pdfURL, byteCount: originalByteCount)
+                message = L10n.format("Could not create a long PNG. The PDF was kept: %@", error.localizedDescription)
+                if shouldOpenResult { NSWorkspace.shared.open(pdfURL) }
+            }
+        }
+    }
+
+    private func addJob(fileURL: URL, byteCount: Int) {
+        let job = PrintJob(
+            id: UUID(),
+            title: fileURL.deletingPathExtension().lastPathComponent,
+            fileURL: fileURL,
+            createdAt: Date(),
+            byteCount: byteCount
+        )
+        jobs.insert(job, at: 0)
+        if jobs.count > 30 { jobs.removeLast(jobs.count - 30) }
     }
 
     private func importQueuedJobs() {

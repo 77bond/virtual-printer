@@ -70,9 +70,9 @@ struct ContentView: View {
     private var jobList: some View {
         List(model.jobs) { job in
             HStack(spacing: 12) {
-                Image(systemName: "doc.richtext.fill")
+                Image(systemName: job.fileURL.pathExtension.lowercased() == "png" ? "photo.fill" : "doc.richtext.fill")
                     .font(.title2)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(job.fileURL.pathExtension.lowercased() == "png" ? .blue : .red)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(job.title).lineLimit(1)
                     Text("\(job.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(job.sizeText)")
@@ -135,7 +135,13 @@ struct SettingsView: View {
                     Button("Choose…", action: model.chooseOutputFolder)
                 }
             }
-            Toggle("Open each PDF after printing", isOn: $model.automaticallyOpen)
+            Toggle("Open the final output after printing", isOn: $model.automaticallyOpen)
+            Toggle("Automatically create a long PNG after printing", isOn: $model.automaticallyGenerateLongPNG)
+            Toggle("Delete the original PDF after the PNG is created", isOn: $model.deleteOriginalPDFAfterPNG)
+                .disabled(!model.automaticallyGenerateLongPNG)
+            Text("PDF pages are joined vertically. Very long documents are scaled down. The PDF is deleted only after the PNG is saved successfully.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             Text("Print jobs are processed locally and are never uploaded.")
                 .font(.caption)
                 .foregroundStyle(.secondary)

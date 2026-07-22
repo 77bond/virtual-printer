@@ -34,11 +34,12 @@ mkdir -p "$BUILD_DIR/ModuleCache" "$MACOS_DIR" "$RESOURCES_DIR"
     -module-cache-path "$BUILD_DIR/ModuleCache" \
     "$PROJECT_DIR/Sources/VirtualPrinterApp/VirtualPrinterApp.swift" \
     "$PROJECT_DIR/Sources/VirtualPrinterApp/Localization.swift" \
+    "$PROJECT_DIR/Sources/VirtualPrinterApp/PDFLongImageConverter.swift" \
     "$PROJECT_DIR/Sources/VirtualPrinterApp/Models.swift" \
     "$PROJECT_DIR/Sources/VirtualPrinterApp/JobReceiver.swift" \
     "$PROJECT_DIR/Sources/VirtualPrinterApp/PrinterInstaller.swift" \
     "$PROJECT_DIR/Sources/VirtualPrinterApp/ContentView.swift" \
-    -framework SwiftUI -framework AppKit -framework Network \
+    -framework SwiftUI -framework AppKit -framework Network -framework PDFKit -framework ImageIO \
     -o "$MACOS_DIR/VirtualPrinter"
 
 cp "$PROJECT_DIR/Resources/Info.plist" "$CONTENTS_DIR/Info.plist"
@@ -48,5 +49,6 @@ cp "$BUILD_DIR/virtual-pdf" "$RESOURCES_DIR/virtual-pdf"
 cp -R "$PROJECT_DIR/Resources/en.lproj" "$RESOURCES_DIR/en.lproj"
 cp -R "$PROJECT_DIR/Resources/zh-Hans.lproj" "$RESOURCES_DIR/zh-Hans.lproj"
 chmod 755 "$MACOS_DIR/VirtualPrinter" "$RESOURCES_DIR/virtual-pdf"
+codesign --force --deep --sign - "$APP_DIR"
 
 echo "$APP_DIR"
